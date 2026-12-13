@@ -3,7 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f2027">
 <title>RukyatStation Dashboard</title>
+
+<!-- TAMBAHAN UNTUK PWA -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 
 <!-- MQTT.js via CDN -->
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -17,7 +24,7 @@
   }
 
   body {
-    /* ====== GANTI URL INI DENGAN WALLPAPER ANDA ====== */
+    /* GANTI URL INI DENGAN WALLPAPER ANDA */
     background-image: url('https://images.unsplash.com/photo-1534796636912-3b95b3ab5986?w=1080');
     background-size: cover;
     background-position: center;
@@ -29,7 +36,6 @@
     position: relative;
   }
 
-  /* Overlay gelap agar teks terbaca */
   body::before {
     content: '';
     position: fixed;
@@ -38,7 +44,6 @@
     z-index: -1;
   }
 
-  /* ====== HEADER ====== */
   .header {
     text-align: center;
     margin-bottom: 20px;
@@ -72,7 +77,6 @@
     background: #27ae60;
   }
 
-  /* ====== GRID DATA ====== */
   .grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -120,7 +124,6 @@
     margin-left: 2px;
   }
 
-  /* ====== CARD KONDISI (LEBAR PENUH) ====== */
   .card-full {
     grid-column: span 2;
   }
@@ -130,12 +133,10 @@
     letter-spacing: 1px;
   }
 
-  /* Warna kondisi */
   .kondisi-baik    { color: #2ecc71; }
   .kondisi-waspada { color: #f1c40f; }
   .kondisi-buruk   { color: #e74c3c; }
 
-  /* ====== FOOTER ====== */
   .footer {
     text-align: center;
     font-size: 10px;
@@ -153,7 +154,6 @@
   </div>
 
   <div class="grid">
-
     <div class="card">
       <div class="icon">🌡️</div>
       <div class="label">Suhu</div>
@@ -189,7 +189,6 @@
       <div class="label">Kondisi Lingkungan</div>
       <div class="value" id="kondisi">--</div>
     </div>
-
   </div>
 
   <div class="footer">
@@ -197,7 +196,7 @@
   </div>
 
 <script>
-  // ============ KONFIGURASI ============
+  // ============ KONFIGURASI MQTT ============
   const MQTT_BROKER = 'wss://broker.emqx.io:8084/mqtt';
   const TOPIC_PREFIX = 'rukyatstation';
 
@@ -226,7 +225,6 @@
     statusEl.textContent = '🟢 Terhubung';
     statusEl.classList.add('connected');
 
-    // Berlangganan semua topik
     client.subscribe(`${TOPIC_PREFIX}/#`, (err) => {
       if (!err) console.log('📡 Subscribe ke semua topik berhasil');
     });
@@ -243,12 +241,11 @@
     statusEl.classList.remove('connected');
   });
 
-  // ============ TERIMA PESAN ============
   client.on('message', (topic, payload) => {
     const value = payload.toString();
     console.log(`📨 ${topic}: ${value}`);
 
-    const key = topic.split('/').pop(); // ambil bagian akhir topik
+    const key = topic.split('/').pop();
 
     switch (key) {
       case 'suhu':
@@ -269,7 +266,6 @@
       case 'kondisi':
         const el = document.getElementById('kondisi');
         el.textContent = value;
-        // Reset class
         el.classList.remove('kondisi-baik', 'kondisi-waspada', 'kondisi-buruk');
         if (value === 'BAIK') {
           el.classList.add('kondisi-baik');
@@ -281,6 +277,15 @@
         break;
     }
   });
+
+  // ============ REGISTRASI SERVICE WORKER (SYARAT INSTALL APP) ============
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js')
+        .then(reg => console.log('Service Worker berhasil didaftarkan!'))
+        .catch(err => console.log('Service Worker gagal:', err));
+    });
+  }
 </script>
 
 </body>
